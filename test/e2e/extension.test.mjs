@@ -67,4 +67,42 @@ export async function run() {
   assert.ok(graphTab, `expected an open "${VIEW_TYPE}" tab for ${fixturePath}, found tabs: ${tabs.map((t) => t.label).join(", ")}`);
 
   console.log("test:e2e: gltfInteractivity.graphView resolved doN.glb without error.");
+
+  // The tab resolving proves the extension host side (openCustomDocument +
+  // resolveCustomEditor) didn't throw - it does NOT prove the webview
+  // actually painted anything. That gap is exactly how the cross-origin
+  // `new Worker(asWebviewUri(...))` SecurityError bug shipped: it threw
+  // synchronously inside the webview, before React ever mounted, leaving a
+  // permanently blank panel while this test (as it stood before this fix)
+  // stayed green. Close the gap by polling the webview's own first-paint
+  // signal (App.tsx/GraphView.tsx post a "rendered" message - see
+  // src/common/protocol.ts - which interactivityEditor.ts records and
+  // exposes via the test-only "gltfInteractivity._getRenderState" command)
+  // until it reports a real render, or time out and fail loudly.
+  const deadline = Date.now() + 15000;
+  let renderState;
+  while (Date.now() < deadline) {
+    renderState = await vscode.commands.executeCommand("gltfInteractivity._getRenderState");
+    if (renderState) break;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+
+  assert.ok(
+    renderState,
+    "expected the webview to post a \"rendered\" message (via gltfInteractivity._getRenderState) within 15s - " +
+      "the panel opened but nothing painted (this is the class of bug the blank-panel fix closes)."
+  );
+  assert.equal(renderState.uri, fixtureUri.toString(), `expected render state for ${fixtureUri.toString()}, got ${renderState.uri}`);
+  assert.ok(renderState.nodeCount > 0, `expected nodeCount > 0, got ${renderState.nodeCount}`);
+  assert.equal(
+    renderState.layout,
+    "elk",
+    `expected the normal ELK-worker layout path ("elk"), got "${renderState.layout}" - the layout worker failed to ` +
+      "start and the webview fell back to main-thread layout (still a passing/visible render, but investigate why " +
+      "the worker path failed)."
+  );
+
+  console.log(
+    `test:e2e: webview rendered graph (nodeCount=${renderState.nodeCount}, layout=${renderState.layout}).`
+  );
 }

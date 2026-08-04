@@ -77,6 +77,10 @@ button {
   background: var(--vscode-inputValidation-errorBackground, #5a1d1d33);
   border-color: var(--vscode-inputValidation-errorBorder, #be1100);
 }
+.gi-banner-warning {
+  background: var(--vscode-inputValidation-warningBackground, #664d0333);
+  border-color: var(--vscode-inputValidation-warningBorder, #b89500);
+}
 
 .gi-main {
   flex: 1;

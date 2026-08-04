@@ -1,5 +1,5 @@
 import * as vscode from "vscode";
-import { InteractivityEditorProvider, VIEW_TYPE } from "./interactivityEditor.js";
+import { InteractivityEditorProvider, VIEW_TYPE, getLastRenderState } from "./interactivityEditor.js";
 import { extractScriptBeside } from "./extractScript.js";
 
 const GLB_GLTF_PATTERN = /\.(glb|gltf)$/i;
@@ -31,6 +31,15 @@ export function activate(context: vscode.ExtensionContext): void {
         void vscode.window.showErrorMessage(`glTF Interactivity: Extract Script failed - ${err instanceof Error ? err.message : String(err)}`);
       }
     })
+  );
+
+  // Test-only diagnostic command (not declared in package.json's
+  // contributes.commands, so it never shows in the command palette): lets
+  // test/e2e/extension.test.mjs observe, from OUTSIDE the webview, whether
+  // the webview actually painted a graph after opening - see
+  // interactivityEditor.ts's getLastRenderState() for why this exists.
+  context.subscriptions.push(
+    vscode.commands.registerCommand("gltfInteractivity._getRenderState", () => getLastRenderState())
   );
 }
 

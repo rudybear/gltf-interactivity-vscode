@@ -1,11 +1,25 @@
 // CSP-hygiene smoke test for the built webview bundles. Loads dist/webview.js
 // (and dist/layout.worker.js) source text and asserts they never trigger
-// live network activity: no fetch()/XMLHttpRequest/WebSocket/importScripts/
+// live (i.e. reaching beyond this webview's own local `dist/` resources)
+// network activity: no XMLHttpRequest/WebSocket/importScripts/
 // dynamically-inserted <script src="http...">, etc. Everything the webview
 // needs (React, @xyflow/react, elkjs) is esbuild-bundled in, matching the
 // strict all-local CSP in src/extension/interactivityEditor.ts
-// (`default-src 'none'`, nonce'd script/style, `worker-src` scoped to the
-// webview's own local resource origin).
+// (`default-src 'none'`, nonce'd script/style, `connect-src`/`worker-src`
+// scoped to the webview's own local resource origin / `blob:`).
+//
+// `fetch(` is deliberately NOT in the banned-pattern list below (it used to
+// be): GraphView's layout engine (src/webview/graph/layoutEngine.ts)
+// legitimately `fetch()`s dist/layout.worker.js's own source text from its
+// webview-local resource URI, as part of the bug fix that loads the ELK
+// layout worker via a same-origin Blob instead of `new Worker(asWebviewUri
+// (...))` directly (the latter throws a cross-origin SecurityError in real
+// VS Code webviews - see interactivityEditor.ts's buildHtml()). The CSP's
+// `connect-src ${webview.cspSource}` is the actual enforcement boundary for
+// that fetch staying local now, not this bundle-source grep - a `fetch(` to
+// some *other*, non-local URL would still be caught by the http(s):// scan
+// below, since it'd need a literal URL string this bundle doesn't otherwise
+// contain.
 //
 // A plain "must contain zero http(s):// substrings" check is NOT what this
 // asserts: React's minified error-decoder link
@@ -29,7 +43,6 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const distDir = path.resolve(here, "..", "dist");
 
 const NETWORK_API_PATTERNS = [
-  /\bfetch\s*\(/,
   /\bXMLHttpRequest\b/,
   /\bWebSocket\s*\(/,
   /\bEventSource\s*\(/,

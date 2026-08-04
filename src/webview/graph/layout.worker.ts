@@ -33,6 +33,30 @@ declare const self: {
   addEventListener(type: "message", listener: (event: MessageEvent<LayoutRequest>) => void): void;
 };
 
+// Workaround (bug-fix note, found while regression-testing the blank-panel
+// fix in scripts/webview-repro.mjs - a REAL headless-browser Worker, unlike
+// vitest's Node-only test/elkLayout.test.ts, is what surfaced this): elkjs's
+// internal lib/elk-worker.js self-registers as its OWN standalone Worker's
+// message handler whenever `typeof document === "undefined" && typeof self
+// !== "undefined"` - the exact environment a real dedicated Worker global
+// scope has. elk.bundled.js's ElkConstructor lazily `require()`s that same
+// file (the first time `new ElkConstructor()` runs, below) to get a
+// synchronous same-thread "FakeWorker" class - Node hits the SAME require()
+// too, but Node has no global `self`, so it correctly takes the
+// "export {Worker: FakeWorker} for require()" branch instead (that's why
+// test/elkLayout.test.ts, which imports elk.bundled.js directly in Node,
+// never saw this). Here, bundled together with the rest of this file into a
+// script that's already running as its OWN dedicated Worker (see
+// esbuild.mjs's `workerConfig`), elk-worker.js's self-registration branch
+// wins by mistake: it never exports `{Worker: FakeWorker}`, so
+// `new ElkConstructor()` throws "... is not a constructor". A dummy
+// `document` global - elk-worker.js's ONLY signal for "am I a standalone
+// worker script" - makes it take the correct branch instead, matching what
+// Node already does implicitly. (Grepped elkjs's whole `lib/` tree for other
+// `document` reads: the only other one is an IE-only `navigator.userAgent`
+// branch that never evaluates on Chromium, so this stub is safe.)
+(self as unknown as { document?: unknown }).document ??= {};
+
 const elk = new ElkConstructor();
 
 self.addEventListener("message", (event: MessageEvent<LayoutRequest>) => {

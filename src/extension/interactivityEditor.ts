@@ -19,6 +19,27 @@ import { extractScriptBeside } from "./extractScript.js";
 
 export const VIEW_TYPE = "gltfInteractivity.graphView";
 
+// Test-only diagnostic surface (see extension.ts's
+// `gltfInteractivity._getRenderState` command, and test/e2e/extension.test.mjs):
+// the webview posts a "rendered" message (src/common/protocol.ts) the first
+// time it actually paints a graph, carrying which layout path it used
+// ("elk" = the normal worker path; "fallback" = the worker path failed and
+// GraphView.tsx recovered via main-thread ELK, OR the >2000-node
+// NodeListFallback list was shown instead of the canvas). Recording just the
+// single most-recent one (module-level, not per-document) is enough for the
+// e2e smoke test's single-tab scenario and deliberately simple - this is not
+// meant to be a real feature, only a way to assert from OUTSIDE the webview
+// (which the extension host can't otherwise observe) that first paint
+// actually happened, closing the gap that let the cross-origin Worker bug
+// above ship with a fully green test suite: the old smoke test only checked
+// that the custom-editor tab *opened*, never that anything inside it
+// rendered.
+export type RenderState = { nodeCount: number; layout: "elk" | "fallback"; uri: string; receivedAt: number };
+let lastRenderState: RenderState | undefined;
+export function getLastRenderState(): RenderState | undefined {
+  return lastRenderState;
+}
+
 class InteractivityDocument implements vscode.CustomDocument {
   constructor(
     public readonly uri: vscode.Uri,
@@ -127,6 +148,15 @@ export class InteractivityEditorProvider implements vscode.CustomReadonlyEditorP
           }
           break;
         }
+        case "rendered": {
+          lastRenderState = {
+            nodeCount: message.nodeCount,
+            layout: message.layout,
+            uri: document.uri.toString(),
+            receivedAt: Date.now()
+          };
+          break;
+        }
       }
     });
     webviewPanel.onDidDispose(() => subscription.dispose());
@@ -136,20 +166,42 @@ export class InteractivityEditorProvider implements vscode.CustomReadonlyEditorP
     const nonce = createNonce();
     const scriptUri = webview.asWebviewUri(vscode.Uri.joinPath(this.context.extensionUri, "dist", "webview.js"));
     // The ELK layout worker (src/webview/graph/layout.worker.ts) is its own
-    // esbuild target (dist/layout.worker.js, see esbuild.mjs) instantiated
-    // by GraphView.tsx via `new Worker(url)`. Handing it a webview-local
-    // `dist/` resource URI - rather than inlining the worker as a Blob - is
-    // the "local-resource equivalent" of `worker-src blob:` the plan calls
-    // for: it keeps worker-src scoped to this webview's own origin instead
-    // of the broader `blob:` scheme, and needs no `unsafe-inline`-adjacent
-    // relaxation of script-src.
+    // esbuild target (dist/layout.worker.js, see esbuild.mjs). We used to
+    // hand GraphView.tsx a webview-local `dist/` resource URI and let it do
+    // `new Worker(url)` directly - that's a real bug (confirmed against a
+    // live installed VSIX, not just theorized): a classic Worker's script
+    // fetch runs in request mode "same-origin", and this webview's document
+    // origin (`vscode-webview://<uuid>`) is NEVER same-origin with the
+    // `https://<uuid>.vscode-resource.vscode-cdn.net` origin `asWebviewUri`
+    // hands out, even though CSP's `worker-src` was happy to allow it. The
+    // browser throws a synchronous `SecurityError` out of the `Worker()`
+    // constructor itself ("Failed to construct 'Worker': Script at '...'
+    // cannot be accessed from origin 'vscode-webview://...'"), which - since
+    // nothing caught it - aborted the whole webview bootstrap before React
+    // ever mounted: a permanently blank panel with no visible error.
+    //
+    // Fix (GraphView.tsx / graph/layoutEngine.ts): `fetch()` the worker
+    // source from its webview-local resource URI (a *plain* fetch, unlike
+    // Worker()'s internal fetch, follows normal CORS rules - and VS Code's
+    // vscode-resource host answers with a permissive
+    // `Access-Control-Allow-Origin`, so this succeeds where `new
+    // Worker(url)` never could), wrap the text in a same-origin `Blob`, and
+    // construct the Worker from `URL.createObjectURL(blob)` instead. That
+    // needs `connect-src` (for the fetch) and `worker-src blob:` (for the
+    // blob-URL Worker) below. Belt-and-suspenders: if worker construction
+    // (or anything else about it) still fails for any reason, layoutEngine.ts
+    // falls back to running ELK synchronously on the main thread instead of
+    // leaving the graph unrendered - see its header comment - and
+    // main.tsx/ErrorBoundary.tsx make sure any *other* bootstrap failure
+    // renders a visible message rather than a silent blank panel.
     const workerUri = webview.asWebviewUri(vscode.Uri.joinPath(this.context.extensionUri, "dist", "layout.worker.js"));
     const csp = [
       "default-src 'none'",
       `img-src ${webview.cspSource} data:`,
       `style-src 'nonce-${nonce}'`,
       `script-src 'nonce-${nonce}'`,
-      `worker-src ${webview.cspSource}`
+      `connect-src ${webview.cspSource}`,
+      "worker-src blob:"
     ].join("; ");
 
     return /* html */ `<!doctype html>

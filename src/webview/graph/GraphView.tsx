@@ -19,8 +19,10 @@ import {
 } from "@xyflow/react";
 import type { MappedGraph } from "../../common/mapGraph.js";
 import { OpNode, type OpNodeData, type OpNodeType } from "./nodes/OpNode.js";
-import { buildElkGraph, type LayoutPositions } from "./elkLayout.js";
+import { buildElkGraph } from "./elkLayout.js";
+import { LayoutEngine, type LayoutEngineMode } from "./layoutEngine.js";
 import { categoryColor, typeColor } from "./palette.js";
+import type { LayoutPositions } from "./elkLayout.js";
 
 const nodeTypes = { op: OpNode };
 
@@ -29,45 +31,49 @@ export type GraphViewProps = {
   workerUrl: string;
   selectedNodeIndex: number | null;
   onSelectNode: (index: number | null) => void;
+  /** Fired once per graph, the moment it's actually materialized into React Flow nodes. */
+  onRendered?: (info: { nodeCount: number; layout: LayoutEngineMode }) => void;
 };
 
-type LayoutMessage = { graphIndex: number; positions: LayoutPositions } | { graphIndex: number; error: string };
 type Positioned = { graphIndex: number; positions: LayoutPositions };
 
-export function GraphView({ graph, workerUrl, selectedNodeIndex, onSelectNode }: GraphViewProps) {
-  const workerRef = useRef<Worker | null>(null);
+export function GraphView({ graph, workerUrl, selectedNodeIndex, onSelectNode, onRendered }: GraphViewProps) {
+  const engineRef = useRef<LayoutEngine | null>(null);
   const [positioned, setPositioned] = useState<Positioned | null>(null);
   const [layoutError, setLayoutError] = useState<string | null>(null);
+  const [layoutMode, setLayoutMode] = useState<LayoutEngineMode>("elk");
   const [nodes, setNodes, onNodesChange] = useNodesState<OpNodeType>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>([]);
 
-  // One long-lived worker per mounted GraphView; re-created only if the
-  // extension host somehow hands us a different worker URL (never happens
-  // in practice - the URL is stable for the lifetime of the webview).
+  // One long-lived LayoutEngine per mounted GraphView; re-created only if
+  // the extension host somehow hands us a different worker URL (never
+  // happens in practice - the URL is stable for the lifetime of the
+  // webview). See layoutEngine.ts's header comment for the worker vs.
+  // main-thread-fallback split this owns - the graph must never render
+  // blank just because the layout worker failed to start.
   useEffect(() => {
-    const worker = new Worker(workerUrl);
-    workerRef.current = worker;
-    worker.onmessage = (event: MessageEvent<LayoutMessage>) => {
-      const message = event.data;
-      if ("error" in message) {
-        setLayoutError(message.error);
-        return;
-      }
-      setLayoutError(null);
-      setPositioned({ graphIndex: message.graphIndex, positions: message.positions });
-    };
+    setLayoutMode("elk");
+    const engine = new LayoutEngine(workerUrl, {
+      onResult: (graphIndex, positions) => {
+        setLayoutError(null);
+        setPositioned({ graphIndex, positions });
+      },
+      onError: (_graphIndex, message) => setLayoutError(message),
+      onModeChange: (mode) => setLayoutMode(mode)
+    });
+    engineRef.current = engine;
     return () => {
-      worker.terminate();
-      workerRef.current = null;
+      engine.dispose();
+      engineRef.current = null;
     };
   }, [workerUrl]);
 
-  // Ask the worker to lay out whichever graph we're currently showing.
+  // Ask the layout engine to lay out whichever graph we're currently showing.
   useEffect(() => {
     setPositioned(null);
     setLayoutError(null);
     const elkGraph = buildElkGraph(graph);
-    workerRef.current?.postMessage({ graphIndex: graph.graphIndex, elkGraph });
+    engineRef.current?.requestLayout(graph.graphIndex, elkGraph);
   }, [graph]);
 
   // Once positions for THIS graph arrive, materialize React Flow nodes/edges.
@@ -109,6 +115,7 @@ export function GraphView({ graph, workerUrl, selectedNodeIndex, onSelectNode }:
 
     setNodes(rfNodes);
     setEdges(rfEdges);
+    onRendered?.({ nodeCount: graph.nodeCount, layout: layoutMode });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [positioned, graph]);
 
@@ -142,24 +149,32 @@ export function GraphView({ graph, workerUrl, selectedNodeIndex, onSelectNode }:
   }
 
   return (
-    <ReactFlow
-      nodes={displayNodes}
-      edges={edges}
-      onNodesChange={onNodesChange}
-      onEdgesChange={onEdgesChange}
-      nodeTypes={nodeTypes}
-      onNodeClick={handleNodeClick}
-      onPaneClick={() => onSelectNode(null)}
-      nodesDraggable
-      nodesConnectable={false}
-      elementsSelectable
-      fitView
-      minZoom={0.05}
-      proOptions={{ hideAttribution: true }}
-    >
-      <Background variant={BackgroundVariant.Dots} gap={16} size={1} />
-      <MiniMap nodeColor={nodeColor} pannable zoomable />
-      <Controls />
-    </ReactFlow>
+    <div className="gi-canvas-inner">
+      {layoutMode === "fallback" ? (
+        <div className="gi-banner gi-banner-warning gi-canvas-overlay-banner">
+          Layout worker unavailable - laid out on the main thread instead. The graph is fully usable; layout may be
+          slower to update for very large graphs.
+        </div>
+      ) : null}
+      <ReactFlow
+        nodes={displayNodes}
+        edges={edges}
+        onNodesChange={onNodesChange}
+        onEdgesChange={onEdgesChange}
+        nodeTypes={nodeTypes}
+        onNodeClick={handleNodeClick}
+        onPaneClick={() => onSelectNode(null)}
+        nodesDraggable
+        nodesConnectable={false}
+        elementsSelectable
+        fitView
+        minZoom={0.05}
+        proOptions={{ hideAttribution: true }}
+      >
+        <Background variant={BackgroundVariant.Dots} gap={16} size={1} />
+        <MiniMap nodeColor={nodeColor} pannable zoomable />
+        <Controls />
+      </ReactFlow>
+    </div>
   );
 }

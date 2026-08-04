@@ -10,7 +10,17 @@ import type { MappedGraph } from "./mapGraph.js";
 export type WebviewToExtensionMessage =
   | { type: "ready" }
   | { type: "selectGraph"; graphIndex: number }
-  | { type: "extractScript"; graphIndex: number };
+  | { type: "extractScript"; graphIndex: number }
+  // Posted once, the first time the webview actually paints a graph (either
+  // the React Flow canvas once ELK positions are in, or the >2000-node
+  // NodeListFallback list). Lets the extension host - and, via
+  // gltfInteractivity._getRenderState, an e2e test - observe first paint
+  // from outside the webview. "elk" = laid out via the normal
+  // layout.worker.ts path; "fallback" = the worker path failed and
+  // GraphView.tsx recovered via main-thread ELK, or NodeListFallback was
+  // shown instead of the canvas. See interactivityEditor.ts's
+  // getLastRenderState().
+  | { type: "rendered"; nodeCount: number; layout: "elk" | "fallback" };
 
 /** Messages sent from the extension host to the webview. */
 export type ExtensionToWebviewMessage =

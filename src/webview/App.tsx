@@ -71,6 +71,26 @@ export function App({ postMessage, workerUrl }: AppProps) {
     postMessage({ type: "extractScript", graphIndex: state.selectedGraphIndex });
   }, [postMessage, state.selectedGraphIndex]);
 
+  const handleGraphRendered = useCallback(
+    (info: { nodeCount: number; layout: "elk" | "fallback" }) => {
+      postMessage({ type: "rendered", nodeCount: info.nodeCount, layout: info.layout });
+    },
+    [postMessage]
+  );
+
+  const useNodeListFallback = (state.graph?.nodeCount ?? 0) > NODE_LIST_FALLBACK_THRESHOLD;
+
+  // NodeListFallback (>2000 nodes) never runs the ELK layout engine at all,
+  // so it can't call GraphView's onRendered - report first paint for it here
+  // instead. See interactivityEditor.ts's getLastRenderState() for why this
+  // "rendered" signal exists at all (the B5 blank-panel bug fix's smoke gate).
+  useEffect(() => {
+    if (state.graph && useNodeListFallback) {
+      postMessage({ type: "rendered", nodeCount: state.graph.nodeCount, layout: "fallback" });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.graph, useNodeListFallback]);
+
   const selectedNode = state.graph?.nodes.find((n) => n.index === selectedNodeIndex) ?? null;
 
   return (
@@ -106,7 +126,7 @@ export function App({ postMessage, workerUrl }: AppProps) {
         {state.graph ? (
           <>
             <div className="gi-canvas">
-              {state.graph.nodeCount > NODE_LIST_FALLBACK_THRESHOLD ? (
+              {useNodeListFallback ? (
                 <NodeListFallback graph={state.graph} />
               ) : (
                 <GraphView
@@ -114,6 +134,7 @@ export function App({ postMessage, workerUrl }: AppProps) {
                   workerUrl={workerUrl}
                   selectedNodeIndex={selectedNodeIndex}
                   onSelectNode={setSelectedNodeIndex}
+                  onRendered={handleGraphRendered}
                 />
               )}
             </div>
