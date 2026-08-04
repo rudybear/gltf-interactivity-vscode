@@ -1,9 +1,12 @@
 # Manual test checklist
 
-F5-driven verification in the Extension Development Host — there is no
-headless way to exercise the actual webview/editor UI yet
-(`@vscode/test-electron` smoke tests are a B5 item). Run through this list
-after any change to `src/extension/` or `src/webview/`.
+F5-driven verification in the Extension Development Host — there is still no
+headless way to exercise the actual *rendered webview UI* (pixels, layout,
+interactions). `pnpm test:e2e` (`@vscode/test-electron`, added in B5) covers
+one thing headlessly — that the `gltfInteractivity.graphView` custom editor
+resolves without error against a real corpus asset — but asserts nothing
+about what's on screen. Run through this list after any change to
+`src/extension/` or `src/webview/`.
 
 Corpus assets referenced below live in the monorepo at
 `../gltf-interactivity/external/glTF-Test-Assets-Interactivity/{Models,Tests}/`

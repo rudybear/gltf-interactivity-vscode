@@ -1,15 +1,20 @@
 # glTF Interactivity Graph
 
+[![CI](https://github.com/rudybear/gltf-interactivity-vscode/actions/workflows/ci.yml/badge.svg)](https://github.com/rudybear/gltf-interactivity-vscode/actions/workflows/ci.yml)
+
 A VS Code extension that opens `.glb`/`.gltf` files in a **read-only visual
 viewer for their `KHR_interactivity` behavior graph** — the node graph that
 drives glTF's [interactivity extension](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_interactivity).
 No existing VS Code extension can open `.glb` natively *and* understand
 `KHR_interactivity`; this one does both.
 
-Status: **v0 (milestones B1–B4)** — the custom editor opens `.glb`/`.gltf`
+Status: **v0 (milestones B1–B5)** — the custom editor opens `.glb`/`.gltf`
 files and renders the mapped graph as an interactive node-graph canvas
 (React Flow + an ELK `layered` auto-layout, run off the UI thread in a web
-worker). B5 (CI/packaging automation) is next.
+worker), and every push/PR is built, type-checked, tested (unit + a real
+`@vscode/test-electron` smoke test) and packaged into an installable
+`.vsix` by CI. **Not yet published** to the Marketplace or Open VSX — see
+[Install from a `.vsix`](#install-from-a-vsix) below in the meantime.
 
 ## Features
 
@@ -54,6 +59,29 @@ worker). B5 (CI/packaging automation) is next.
 > `Tests/Interactivity/flow/doN`) belongs here — pending an F5 run, since
 > there's no headless way to render the webview (see "Dev setup" below).
 
+## Install from a `.vsix`
+
+This extension isn't published to the VS Code Marketplace or Open VSX yet
+(the [Release workflow](#releasing) below has the publish step wired up but
+intentionally disabled — see that section). Until then, install from a
+built `.vsix`:
+
+1. Grab a `.vsix`:
+   - **From CI**: every push to `main` uploads a `gltf-interactivity-vscode-vsix`
+     build artifact from the [CI workflow](https://github.com/rudybear/gltf-interactivity-vscode/actions/workflows/ci.yml) —
+     download and unzip it to get the `.vsix`.
+   - **From a tagged release**: [Releases](https://github.com/rudybear/gltf-interactivity-vscode/releases)
+     has a `.vsix` attached to each `vX.Y.Z` tag.
+   - **Build it yourself**: see [Packaging](#packaging) below.
+2. Install it:
+   - CLI: `code --install-extension gltf-interactivity-vscode-0.0.1.vsix`
+   - Or in VS Code: Extensions view → `...` menu → **Install from VSIX...** →
+     pick the file.
+3. Open a `.glb`/`.gltf` file with a `KHR_interactivity` extension, then run
+   **"glTF Interactivity: Show Graph"** from the Command Palette (or
+   right-click the file → *Reopen Editor With…* → *glTF Interactivity
+   Graph*).
+
 ## Dev setup
 
 ```sh
@@ -71,9 +99,35 @@ and run **"glTF Interactivity: Show Graph"** from the command palette.
 Host window (`Cmd/Ctrl+R` in that window, or the "Developer: Reload Window"
 command) to pick up changes.
 
-There is no headless way to exercise the actual editor UI (`@vscode/test-electron`
-smoke tests land in B5) — see `MANUAL-TEST.md` for a manual verification
-checklist to run in the Extension Development Host.
+For full manual coverage of the webview UI itself (there's still no headless
+way to *see* the rendered canvas) see `MANUAL-TEST.md` for a checklist to run
+in the Extension Development Host; `pnpm test:e2e` (below) headlessly proves
+the editor resolves, but doesn't assert anything about pixels.
+
+### Full local check (mirrors CI)
+
+```sh
+pnpm install
+node esbuild.mjs        # or: pnpm build
+npx tsc --noEmit
+pnpm test               # vitest: mapGraph/elkLayout unit tests
+pnpm smoke              # CSP-hygiene check over dist/webview.js + dist/layout.worker.js
+pnpm test:e2e           # @vscode/test-electron: real editor-resolves smoke test
+npx @vscode/vsce package --no-dependencies
+```
+
+`pnpm test:e2e` downloads a real VS Code build on first run (cached under
+`.vscode-test/`, gitignored) and launches it against
+`fixtures/doN.glb` — see [Testing](#testing) below for what it asserts. It
+needs a display server; on headless Linux (including CI) run it under Xvfb:
+
+```sh
+xvfb-run -a pnpm test:e2e
+```
+
+GitHub Actions' `ubuntu-latest` runners have Xvfb preinstalled, so
+`.github/workflows/ci.yml` uses `xvfb-run -a pnpm test:e2e` directly with no
+extra setup step.
 
 ## Vendored `@gltfi/*` dependencies
 
@@ -159,6 +213,28 @@ everything the webview needs (React, `@xyflow/react`, `elkjs`) is bundled
 in, matching the extension's strict `default-src 'none'` CSP. Run `pnpm
 build` first.
 
+### End-to-end smoke test
+
+`pnpm test:e2e` (`test/e2e/runTest.mjs` + `test/e2e/extension.test.mjs`,
+`@vscode/test-electron`) is a separate, slower suite kept out of `pnpm test`
+on purpose — it downloads and launches a real VS Code/Electron build rather
+than running in Node, so it takes tens of seconds and needs a display
+server. It:
+
+1. Downloads (once; cached under `.vscode-test/`) and launches VS Code with
+   this repo as `--extensionDevelopmentPath`.
+2. Activates the extension and runs **"glTF Interactivity: Show Graph"**
+   against the committed `fixtures/doN.glb` (copied from the monorepo's
+   `glTF-Test-Assets-Interactivity` corpus, `Tests/Interactivity/flow/doN`).
+3. Asserts the `gltfInteractivity.graphView` custom editor resolves without
+   throwing, and that a tab for it actually opens.
+
+This is the one test in the repo that exercises real
+`vscode.window.registerCustomEditorProvider`/webview wiring end-to-end,
+rather than just the pure `mapGraph`/`elkLayout` functions the vitest suite
+covers. It does not assert anything about rendered pixels — see
+`MANUAL-TEST.md` for that.
+
 ## Packaging
 
 ```sh
@@ -169,7 +245,36 @@ npx @vscode/vsce package --no-dependencies
 extension is fully self-contained via esbuild — `dist/extension.cjs` has no
 runtime `node_modules` dependencies beyond the VS Code API itself, which
 `external: ["vscode"]` leaves for the host to inject). `.vscodeignore` keeps
-`src/`, `test/`, `vendor/`, and `node_modules/` out of the packaged `.vsix`.
+`src/`, `test/`, `vendor/`, `.github/`, and `node_modules/` out of the
+packaged `.vsix`.
+
+> **Icon placeholder**: `package.json` has no `"icon"` field yet — vsce falls
+> back to a generic default icon in the Marketplace/Extensions view listing.
+> Add a real `icon.png` (128×128, per VS Code's extension guidelines) and an
+> `"icon": "icon.png"` field in `package.json` before publishing; this repo
+> deliberately doesn't ship a placeholder image so nothing fake ends up in a
+> packaged `.vsix`.
+
+## CI/CD
+
+- **`.github/workflows/ci.yml`** runs on every push/PR to `main`: install,
+  build (`esbuild.mjs`), typecheck (`tsc --noEmit`), unit tests (`pnpm
+  test`), the CSP smoke test (`pnpm smoke`), the `@vscode/test-electron`
+  smoke test (`xvfb-run -a pnpm test:e2e`), then packages the extension and
+  uploads the `.vsix` as a build artifact.
+- **`.github/workflows/release.yml`** runs the same build/test/package
+  pipeline on any `v*` tag push, then creates a GitHub Release with the
+  `.vsix` attached. It also has Marketplace + Open VSX publish steps (via
+  [`HaaLeo/publish-vscode-extension@v2`](https://github.com/HaaLeo/publish-vscode-extension))
+  wired up but **commented out** — publishing stays off until someone
+  deliberately opts in by uncommenting them, minting `VSCE_PAT`/`OVSX_PAT`
+  repo secrets, and confirming the `rudybear` publisher id is registered on
+  both hosts. See the comment block above those steps in `release.yml` for
+  the exact enablement checklist.
+
+Both workflows pin no explicit pnpm version in `pnpm/action-setup` — the
+`packageManager` field in `package.json` governs which pnpm version gets
+installed (passing both is a hard error in `pnpm/action-setup`).
 
 ## License
 

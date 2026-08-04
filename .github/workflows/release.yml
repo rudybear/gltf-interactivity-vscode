@@ -1,0 +1,86 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # No `version:` input - see the comment in ci.yml. pnpm/action-setup
+      # reads pnpm's version from this repo's package.json `packageManager`
+      # field; passing both is a hard error.
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build (esbuild)
+        run: node esbuild.mjs
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Unit tests (vitest)
+        run: pnpm test
+
+      - name: Webview bundle CSP smoke test
+        run: pnpm smoke
+
+      - name: Extension host smoke test (@vscode/test-electron)
+        run: xvfb-run -a pnpm test:e2e
+
+      - name: Package extension (vsce)
+        run: npx @vscode/vsce package --no-dependencies
+
+      - name: Find packaged .vsix
+        id: vsix
+        run: echo "path=$(ls -1 *.vsix | head -n1)" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.vsix.outputs.path }}
+          generate_release_notes: true
+
+      # --------------------------------------------------------------------
+      # Marketplace + Open VSX publishing - DISABLED until the user opts in.
+      #
+      # Enable when ready:
+      #   1. Create/verify the "rudybear" publisher id on the VS Code
+      #      Marketplace (https://marketplace.visualstudio.com/manage) and on
+      #      Open VSX (https://open-vsx.org) - package.json's "publisher"
+      #      field must match a real, verified publisher on each host.
+      #   2. Mint a Marketplace Personal Access Token (Azure DevOps, "Manage
+      #      Publishers & Extensions" scope) and an Open VSX access token,
+      #      and add them as repo secrets VSCE_PAT and OVSX_PAT.
+      #   3. Uncomment the step below (and remove this note, or trim it down)
+      #      once both secrets exist and the publisher id is confirmed real.
+      # --------------------------------------------------------------------
+      # - name: Publish to Marketplace + Open VSX
+      #   uses: HaaLeo/publish-vscode-extension@v2
+      #   with:
+      #     pat: ${{ secrets.VSCE_PAT }}
+      #     registryUrl: https://marketplace.visualstudio.com
+      #     extensionFile: ${{ steps.vsix.outputs.path }}
+      # - name: Publish to Open VSX
+      #   uses: HaaLeo/publish-vscode-extension@v2
+      #   with:
+      #     pat: ${{ secrets.OVSX_PAT }}
+      #     registryUrl: https://open-vsx.org
+      #     extensionFile: ${{ steps.vsix.outputs.path }}

@@ -1,0 +1,63 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # No `version:` input here on purpose: this repo's package.json pins a
+      # `packageManager` field (Corepack's format), and pnpm/action-setup
+      # reads that automatically. Passing a `version:` input as well is a
+      # hard error ("Multiple versions of pnpm specified") when it disagrees
+      # with packageManager, so the fix for "wrong pnpm version" is always to
+      # bump packageManager, never to add version: here.
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build (esbuild)
+        run: node esbuild.mjs
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Unit tests (vitest)
+        run: pnpm test
+
+      - name: Webview bundle CSP smoke test
+        run: pnpm smoke
+
+      # ubuntu-latest ships Xvfb; @vscode/test-electron needs a display to
+      # launch the real VS Code/Electron host it downloads, and this
+      # workflow's runner is headless otherwise.
+      - name: Extension host smoke test (@vscode/test-electron)
+        run: xvfb-run -a pnpm test:e2e
+
+      - name: Package extension (vsce)
+        run: npx @vscode/vsce package --no-dependencies
+
+      - name: Upload .vsix artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gltf-interactivity-vscode-vsix
+          path: "*.vsix"
+          if-no-files-found: error
