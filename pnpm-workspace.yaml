@@ -1,0 +1,9 @@
+allowBuilds:
+  '@vscode/vsce-sign': true
+  esbuild: true
+  keytar: true
+overrides:
+  "@gltfi/kernel": "file:vendor/gltfi-kernel-0.0.1.tgz"
+  "@gltfi/ir": "file:vendor/gltfi-ir-0.0.1.tgz"
+  "@gltfi/gltf": "file:vendor/gltfi-gltf-0.0.1.tgz"
+  "@gltfi/emit-ts": "file:vendor/gltfi-emit-ts-0.0.1.tgz"

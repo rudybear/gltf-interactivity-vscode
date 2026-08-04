@@ -1,0 +1,77 @@
+{
+  "name": "gltf-interactivity-vscode",
+  "displayName": "glTF Interactivity Graph",
+  "description": "Read-only KHR_interactivity graph visualization for .glb/.gltf files, plus a jump-to-script command.",
+  "version": "0.0.1",
+  "publisher": "rudybear",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rudybear/gltf-interactivity-vscode"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "main": "./dist/extension.cjs",
+  "activationEvents": [
+    "onCustomEditor:gltfInteractivity.graphView",
+    "onCommand:gltfInteractivity.showGraph",
+    "onCommand:gltfInteractivity.extractScript"
+  ],
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "gltfInteractivity.graphView",
+        "displayName": "glTF Interactivity Graph",
+        "selector": [
+          {
+            "filenamePattern": "*.glb"
+          },
+          {
+            "filenamePattern": "*.gltf"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
+    "commands": [
+      {
+        "command": "gltfInteractivity.showGraph",
+        "title": "glTF Interactivity: Show Graph",
+        "category": "glTF Interactivity"
+      },
+      {
+        "command": "gltfInteractivity.extractScript",
+        "title": "glTF Interactivity: Extract Script (beside)",
+        "category": "glTF Interactivity"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run",
+    "make-fixtures": "node scripts/make-fixtures.mjs",
+    "package": "npx @vscode/vsce package --no-dependencies",
+    "vscode:prepublish": "node esbuild.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^3.2.1",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  },
+  "dependencies": {
+    "@gltfi/emit-ts": "file:vendor/gltfi-emit-ts-0.0.1.tgz",
+    "@gltfi/gltf": "file:vendor/gltfi-gltf-0.0.1.tgz",
+    "@gltfi/ir": "file:vendor/gltfi-ir-0.0.1.tgz",
+    "@gltfi/kernel": "file:vendor/gltfi-kernel-0.0.1.tgz"
+  }
+}
