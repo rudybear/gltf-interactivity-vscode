@@ -1,0 +1,133 @@
+/* OpNode chrome + Handle overrides. Node/port "chrome" (background, border,
+   text) uses VS Code theme CSS vars; the category left-border and the
+   flow/value handle colors come from the fixed accent palette (palette.ts)
+   set inline via React style props, not from this stylesheet. */
+
+.gi-op-node {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--vscode-panel-border, #8883);
+  border-left-width: 4px;
+  border-left-style: solid;
+  border-radius: 4px;
+  background: var(--vscode-editorWidget-background, #252526);
+  color: var(--vscode-editor-foreground);
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.gi-op-node-selected {
+  outline: 2px solid var(--vscode-focusBorder, #007fd4);
+  outline-offset: 1px;
+}
+.gi-op-node-unknown {
+  border-left-style: dashed;
+  opacity: 0.9;
+}
+
+.gi-op-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  font-weight: 600;
+}
+.gi-op-badge {
+  font-size: 0.72em;
+  padding: 0 5px;
+  border-radius: 8px;
+  color: white;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  flex-shrink: 0;
+}
+.gi-op-label {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gi-op-index {
+  color: var(--vscode-descriptionForeground);
+  font-weight: normal;
+  font-size: 0.85em;
+  flex-shrink: 0;
+}
+.gi-op-subtitle {
+  padding: 0 8px;
+  font-size: 0.85em;
+  color: var(--vscode-descriptionForeground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gi-op-body {
+  display: flex;
+  flex: 1;
+  justify-content: space-between;
+}
+.gi-op-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.gi-op-col-west {
+  align-items: flex-start;
+  padding-left: 10px;
+}
+.gi-op-col-east {
+  align-items: flex-end;
+  padding-right: 10px;
+}
+
+.gi-op-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.gi-op-row-west {
+  justify-content: flex-start;
+}
+.gi-op-row-east {
+  justify-content: flex-end;
+}
+.gi-op-row .gi-port-name,
+.gi-op-row .gi-port-type,
+.gi-op-row .gi-port-literal {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gi-op-unknown-badge {
+  font-size: 0.68em;
+  text-align: center;
+  padding: 1px 0;
+  color: var(--vscode-descriptionForeground);
+}
+
+/* Handles: flow ports render as small squares, value ports as circles
+   colored by resolved type (both set via inline style, see OpNode.tsx). */
+.gi-handle {
+  width: 8px !important;
+  height: 8px !important;
+  border-width: 1.5px !important;
+}
+.gi-handle-flow {
+  border-radius: 2px !important;
+}
+.gi-handle-value {
+  border-radius: 50% !important;
+}
+
+.react-flow__minimap {
+  background: var(--vscode-editorWidget-background, #252526) !important;
+}
+.react-flow__attribution {
+  display: none;
+}

@@ -6,25 +6,53 @@ drives glTF's [interactivity extension](https://github.com/KhronosGroup/glTF/tre
 No existing VS Code extension can open `.glb` natively *and* understand
 `KHR_interactivity`; this one does both.
 
-Status: **v0 (milestones B1+B2)** — the custom editor opens `.glb`/`.gltf`
-files and renders the mapped graph as a structured list (node cards: op,
-category, ports, inline literal values, resolved types where determinable).
-A full node-graph canvas (React Flow + ELK auto-layout) lands in B3.
+Status: **v0 (milestones B1–B4)** — the custom editor opens `.glb`/`.gltf`
+files and renders the mapped graph as an interactive node-graph canvas
+(React Flow + an ELK `layered` auto-layout, run off the UI thread in a web
+worker). B5 (CI/packaging automation) is next.
 
-## What it does today
+## Features
 
+- **Node-graph canvas**: every KHR_interactivity node renders as a card with
+  a category-colored header, its op name, a variable/event/pointer subtitle
+  when resolvable, and one row per port. Flow ports (square handles) sit on
+  the left/right edges above value ports (round handles, colored by resolved
+  type); inline literal values render right in the row, truncated when long.
+  Flow edges are thicker/animated; value edges are colored by their resolved
+  type signature. Layout is ELK `layered` (direction RIGHT, one ELK port per
+  handle, `FIXED_ORDER` port constraints matching each node's declared
+  flow-in/value-in (west) and flow-out/value-out (east) order), computed in
+  a background worker so the UI thread never blocks on large graphs.
+- **MiniMap, zoom/fit/lock controls, draggable nodes** — everything else
+  (creating/deleting nodes or edges, rewiring connections) is disabled; this
+  is a read-only viewer.
+- **Details panel**: click a node to see its op, category, configuration,
+  input literals, and pretty-printed raw KHR_interactivity node JSON in a
+  collapsible side panel. With nothing selected, it shows a graph summary
+  (node/edge/variable/event counts).
+- **Multi-graph selector**: assets with more than one graph in
+  `extensions.KHR_interactivity.graphs` get a dropdown in the toolbar to
+  switch between them.
+- **Large-graph fallback**: graphs over 2000 nodes render as a structured
+  card list (the original B2 view) instead of a canvas, since ELK layout and
+  a React Flow canvas both become impractical at that scale.
 - **"glTF Interactivity: Show Graph"** / opening a `.glb`/`.gltf` and picking
   *Reopen Editor With… → glTF Interactivity Graph*: parses the asset's
-  `KHR_interactivity` extension and lists every node with its resolved ports,
-  types, and inline literal/config values.
-- **"glTF Interactivity: Extract Script (beside)"**: decompiles the graph to
-  a readable TypeScript preview, opened as an untitled document beside the
-  asset. This is a read-only *preview* (nothing is written back to the
-  asset) — for a real round-trippable edit workflow use the `gltfi` CLI in
-  the [gltf-interactivity](https://github.com/rudybear/gltf-interactivity)
+  `KHR_interactivity` extension and opens the canvas above.
+- **"glTF Interactivity: Extract Script (beside)"** (command palette or the
+  webview toolbar button): decompiles the graph to a readable TypeScript
+  preview, opened as an untitled document beside the asset. This is a
+  read-only *preview* (nothing is written back to the asset) — for a real
+  round-trippable edit workflow use the `gltfi` CLI in the
+  [gltf-interactivity](https://github.com/rudybear/gltf-interactivity)
   monorepo.
 - Registered with `priority: "option"` — it never hijacks VS Code's default
   handling of `.glb`/`.gltf` files; you opt into it explicitly.
+
+> **Screenshot TODO**: a capture of the node-graph canvas with the details
+> panel open on a multi-node asset (e.g. `Models/WhackAMole` or
+> `Tests/Interactivity/flow/doN`) belongs here — pending an F5 run, since
+> there's no headless way to render the webview (see "Dev setup" below).
 
 ## Dev setup
 
@@ -101,19 +129,35 @@ not modify the monorepo to add `"files": ["dist"]`.
 
 ## Testing
 
-`pnpm test` runs `mapGraph` (the pure KHR_interactivity-graph-JSON → display
-model mapper, `src/common/mapGraph.ts`) against three fixture graphs
-extracted from the Khronos `glTF-Test-Assets-Interactivity` corpus
-(`fixtures/*.json`, committed — tests never need the monorepo/corpus
-present) plus a smoke pass over all nine of the monorepo's own
-`examples/*/graph.json` files (skipped, not failed, if the monorepo isn't
-checked out as a sibling directory).
+`pnpm test` runs two suites:
+
+- `test/mapGraph.test.ts`: `mapGraph` (the pure KHR_interactivity-graph-JSON
+  → display model mapper, `src/common/mapGraph.ts`) against three fixture
+  graphs extracted from the Khronos `glTF-Test-Assets-Interactivity` corpus
+  (`fixtures/*.json`, committed — tests never need the monorepo/corpus
+  present) plus a smoke pass over all nine of the monorepo's own
+  `examples/*/graph.json` files (skipped, not failed, if the monorepo isn't
+  checked out as a sibling directory).
+- `test/elkLayout.test.ts`: `buildElkGraph`/`extractPositions`
+  (`src/webview/graph/elkLayout.ts`) — asserts the ELK input graph has the
+  right `elk.port.side`/`elk.port.index` for every port (WEST: flow-in then
+  value-in; EAST: flow-out then value-out, per the layout contract) and that
+  a real `elkjs` layout run (imported directly, no worker) returns a
+  position for every node across all three fixtures.
 
 To regenerate the fixtures from the monorepo's corpus checkout:
 
 ```sh
 node scripts/make-fixtures.mjs
 ```
+
+`pnpm smoke` (`scripts/render-smoke.mjs`) is a CSP-hygiene check over the
+*built* `dist/webview.js` and `dist/layout.worker.js`: it fails if either
+bundle references a live-network API (`fetch`, `XMLHttpRequest`,
+`<script src="http...">`, ...) or an unexpected `http(s)://` literal -
+everything the webview needs (React, `@xyflow/react`, `elkjs`) is bundled
+in, matching the extension's strict `default-src 'none'` CSP. Run `pnpm
+build` first.
 
 ## Packaging
 

@@ -113,6 +113,8 @@ export type MappedNode = {
   ports: MappedPort[];
   /** Inline constant values keyed by the value-in port name they occupy. */
   literals: Record<string, MappedLiteral>;
+  /** The raw KHR_interactivity node object this was mapped from (for the details panel's raw-JSON view). */
+  raw: InteractivityNode;
 };
 
 export type MappedEdge = {
@@ -474,7 +476,8 @@ export function mapGraph(graph: InteractivityGraph, graphIndex = 0): MappedGraph
       subtitle,
       knownSpec,
       ports,
-      literals
+      literals,
+      raw: node
     };
   });
 

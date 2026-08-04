@@ -135,11 +135,21 @@ export class InteractivityEditorProvider implements vscode.CustomReadonlyEditorP
   private buildHtml(webview: vscode.Webview): string {
     const nonce = createNonce();
     const scriptUri = webview.asWebviewUri(vscode.Uri.joinPath(this.context.extensionUri, "dist", "webview.js"));
+    // The ELK layout worker (src/webview/graph/layout.worker.ts) is its own
+    // esbuild target (dist/layout.worker.js, see esbuild.mjs) instantiated
+    // by GraphView.tsx via `new Worker(url)`. Handing it a webview-local
+    // `dist/` resource URI - rather than inlining the worker as a Blob - is
+    // the "local-resource equivalent" of `worker-src blob:` the plan calls
+    // for: it keeps worker-src scoped to this webview's own origin instead
+    // of the broader `blob:` scheme, and needs no `unsafe-inline`-adjacent
+    // relaxation of script-src.
+    const workerUri = webview.asWebviewUri(vscode.Uri.joinPath(this.context.extensionUri, "dist", "layout.worker.js"));
     const csp = [
       "default-src 'none'",
       `img-src ${webview.cspSource} data:`,
       `style-src 'nonce-${nonce}'`,
-      `script-src 'nonce-${nonce}'`
+      `script-src 'nonce-${nonce}'`,
+      `worker-src ${webview.cspSource}`
     ].join("; ");
 
     return /* html */ `<!doctype html>
@@ -152,6 +162,7 @@ export class InteractivityEditorProvider implements vscode.CustomReadonlyEditorP
 </head>
 <body>
   <div id="root">Loading graph...</div>
+  <script nonce="${nonce}">window.__GLTFI_WORKER_URL__ = ${JSON.stringify(workerUri.toString())};</script>
   <script nonce="${nonce}" src="${scriptUri}"></script>
 </body>
 </html>`;
