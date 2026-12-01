@@ -100,13 +100,16 @@
   ],
   "files": [
     {
-      "uri": "a.gltf"
+      "uri": "a.gltf",
+      "mimeType": "model/gltf+json"
     },
     {
-      "uri": "b.gltf"
+      "uri": "b.gltf",
+      "mimeType": "model/gltf+json"
     },
     {
-      "uri": "c.glb"
+      "uri": "c.glb",
+      "mimeType": "model/gltf-binary"
     }
   ],
   "externalAssets": [
