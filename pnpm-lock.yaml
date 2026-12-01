@@ -419,19 +419,19 @@ packages:
     os: [win32]
 
   '@gltfi/emit-ts@file:vendor/gltfi-emit-ts-0.0.1.tgz':
-    resolution: {integrity: sha512-8rfs301zkk5Lm8gOY8EGMPPZTJYskpspNn+g6+prSYEpcw7KK0KLB8Lzw5GKF/DXf6wTxBxYC1n/zwURKPWUIQ==, tarball: file:vendor/gltfi-emit-ts-0.0.1.tgz}
+    resolution: {integrity: sha512-H+3qdHyTJf8rn3wW+2vHWmr9zBFN5jILJQKnIzHyyZ8wKpOcU3+4PLJaum8IuJ9g+YowRYadoii1zmmPb3puUA==, tarball: file:vendor/gltfi-emit-ts-0.0.1.tgz}
     version: 0.0.1
 
   '@gltfi/gltf@file:vendor/gltfi-gltf-0.0.1.tgz':
-    resolution: {integrity: sha512-+5s6Z32n3L5Wh8cVMTKkUCp44Lzo7Y+WF2/QlnH+lftTs23FR0cbtMjMDb4xL+jGQXTzuHOZVyzY48IcwRsdGg==, tarball: file:vendor/gltfi-gltf-0.0.1.tgz}
+    resolution: {integrity: sha512-NrlBkYy0Th24gzaLPpjmUewURMzuR+aDgQ/MSrnuHYQuHM0rGld2xHcUjcVjDp2JI5yA1/O+aSYo/XfWo4KZXA==, tarball: file:vendor/gltfi-gltf-0.0.1.tgz}
     version: 0.0.1
 
   '@gltfi/ir@file:vendor/gltfi-ir-0.0.1.tgz':
-    resolution: {integrity: sha512-I8U6fP61IfUs97SF9jBak1qmzb777g+jo/XA8WfFynYYCfNQ8PnJz2vF1oBtNVuxVJJYHs5ZJShR3M7qMFthZw==, tarball: file:vendor/gltfi-ir-0.0.1.tgz}
+    resolution: {integrity: sha512-0dTtAgXAxu7g5wWaPq0oNMGG3NFdDJGdgR8NYOqC2PKcVj2bUiv/Fz+ivlZRoAIygYhWy8bJi61VUyvW9LnRAA==, tarball: file:vendor/gltfi-ir-0.0.1.tgz}
     version: 0.0.1
 
   '@gltfi/kernel@file:vendor/gltfi-kernel-0.0.1.tgz':
-    resolution: {integrity: sha512-TIa9LzCUlvkeRNKaWMKiq2A2YGgeN2XC5FfK6H9hV8cOac7hhc6TEg+7cGgctz9PUm5ergX85tQ7k9HSogEHUQ==, tarball: file:vendor/gltfi-kernel-0.0.1.tgz}
+    resolution: {integrity: sha512-bO9IRwljmXRD9ZIEXrIrghNCMjb3UO8BDcMTXAV9IrCrfPYYUP+YEuzmlyobdPxZj/6wZl6nutfV4CyKEAzMEw==, tarball: file:vendor/gltfi-kernel-0.0.1.tgz}
     version: 0.0.1
 
   '@jridgewell/sourcemap-codec@1.5.5':
