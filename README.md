@@ -59,6 +59,24 @@ worker), and every push/PR is built, type-checked, tested (unit + a real
 > `Tests/Interactivity/flow/doN`) belongs here — pending an F5 run, since
 > there's no headless way to render the webview (see "Dev setup" below).
 
+## glTF 2.1 (draft) support
+
+- Opens **GLBv3** containers (header version 3: chunk encodings, multiple
+  JSON/BIN chunks, non-JSON-first) and 2.1 `.gltf` files, as well as GLBv2
+  files carrying 2.1 JSON. Parsing goes through `@gltfi/gltf`'s byte-preserving
+  `parseContainer`; "Extract Script (beside)" works identically on all of them.
+- For assets with `asset.version` or `asset.minVersion` >= 2.1 the webview
+  shows an info line (asset version, `minVersion`, GLB container version).
+- Diagnostics from `validateGltf21` (`@gltfi/gltf`) and
+  `validateGraphPointers` (`@gltfi/kernel`, e.g. `GV170`: a 2.1 core pointer
+  such as `/nodes/{}/visible` used while `minVersion` < 2.1) appear in a
+  collapsible list in the webview and in the VS Code **Problems** panel
+  (positioned at file start; no JSON-pointer-to-offset mapping yet).
+- Read-only: nothing is ever written back, so no downlevel/upgrade is applied.
+- Fixtures: `fixtures/gltf-2.1/` (copies from the monorepo's `fixtures/gltf-2.1`
+  and `conformance/gltf21`, plus `animation_visible.v3.glb` / `.gltf` derived by
+  `scripts/make-gltf21-fixtures.mjs`).
+
 ## Install from a `.vsix`
 
 This extension isn't published to the VS Code Marketplace or Open VSX yet
@@ -161,7 +179,7 @@ When the monorepo's `@gltfi/kernel`/`ir`/`gltf`/`emit-ts` packages change:
 
 ```sh
 cd ../gltf-interactivity
-pnpm build
+npx tsc -b packages/kernel packages/ir packages/gltf packages/emit-ts   # the monorepo's root `pnpm build` also works but builds everything
 for pkg in kernel ir gltf emit-ts; do
   (cd packages/$pkg && pnpm pack --pack-destination /path/to/gltf-interactivity-vscode/vendor)
 done
