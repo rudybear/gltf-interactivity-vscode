@@ -148,3 +148,8 @@
   z-index: 5;
   margin: 0;
 }
+
+.gi-info-21 { font-size: 12px; opacity: 0.85; }
+.gi-diagnostics ul { margin: 4px 0 0; padding-left: 18px; }
+.gi-diagnostics .gi-diag-error { color: var(--vscode-errorForeground, #f14c4c); }
+.gi-diagnostics .gi-diag-warning { color: var(--vscode-editorWarning-foreground, #cca700); }

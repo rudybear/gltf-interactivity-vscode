@@ -1,0 +1,522 @@
+{
+  "asset": {
+    "generator": "gltf-interactivity gen-gltf21-conformance",
+    "version": "2.1",
+    "minVersion": "2.1"
+  },
+  "extensionsUsed": [
+    "KHR_interactivity"
+  ],
+  "scene": 0,
+  "scenes": [
+    {
+      "nodes": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    }
+  ],
+  "nodes": [
+    {
+      "name": "plain"
+    },
+    {
+      "name": "hidden",
+      "visible": false,
+      "boundingVolume": {
+        "shape": 0
+      }
+    },
+    {
+      "name": "bv",
+      "boundingVolume": {
+        "shape": 0,
+        "translation": [
+          1,
+          2,
+          3
+        ]
+      }
+    },
+    {
+      "name": "ext",
+      "externalAsset": 1
+    },
+    {
+      "name": "extvis",
+      "extensions": {
+        "KHR_node_visibility": {
+          "visible": false
+        }
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "m0"
+    },
+    {
+      "name": "m1",
+      "emissiveStrength": 2.5,
+      "extensions": {
+        "KHR_materials_emissive_strength": {
+          "emissiveStrength": 7
+        }
+      }
+    }
+  ],
+  "shapes": [
+    {
+      "type": "box",
+      "box": {
+        "size": [
+          2,
+          3,
+          4
+        ]
+      }
+    },
+    {
+      "type": "sphere"
+    },
+    {
+      "type": "capsule",
+      "capsule": {
+        "height": 3
+      }
+    },
+    {
+      "type": "cylinder"
+    },
+    {
+      "type": "plane",
+      "plane": {
+        "sizeX": 5
+      }
+    }
+  ],
+  "files": [
+    {
+      "uri": "a.gltf"
+    },
+    {
+      "uri": "b.gltf"
+    },
+    {
+      "uri": "c.glb"
+    }
+  ],
+  "externalAssets": [
+    {
+      "file": 0
+    },
+    {
+      "file": 2
+    }
+  ],
+  "buffers": [
+    {
+      "byteLength": 16,
+      "uri": "data:application/octet-stream;base64,AAAAAAAAgD8AAABAAQABAA=="
+    }
+  ],
+  "bufferViews": [
+    {
+      "buffer": 0,
+      "byteOffset": 0,
+      "byteLength": 12
+    },
+    {
+      "buffer": 0,
+      "byteOffset": 12,
+      "byteLength": 3
+    }
+  ],
+  "accessors": [
+    {
+      "bufferView": 0,
+      "componentType": 5126,
+      "count": 3,
+      "type": "SCALAR",
+      "min": [
+        0
+      ],
+      "max": [
+        2
+      ]
+    },
+    {
+      "bufferView": 1,
+      "componentType": 5121,
+      "count": 3,
+      "type": "SCALAR"
+    }
+  ],
+  "animations": [
+    {
+      "samplers": [
+        {
+          "input": 0,
+          "output": 1,
+          "interpolation": "STEP"
+        }
+      ],
+      "channels": [
+        {
+          "sampler": 0,
+          "target": {
+            "node": 0,
+            "path": "visible"
+          }
+        }
+      ]
+    }
+  ],
+  "extensions": {
+    "KHR_interactivity": {
+      "graphs": [
+        {
+          "types": [
+            {
+              "signature": "int"
+            },
+            {
+              "signature": "ref"
+            },
+            {
+              "signature": "float"
+            },
+            {
+              "signature": "bool"
+            }
+          ],
+          "declarations": [
+            {
+              "op": "event/onStart"
+            },
+            {
+              "op": "pointer/get"
+            },
+            {
+              "op": "animation/start"
+            },
+            {
+              "op": "flow/setDelay"
+            },
+            {
+              "op": "math/eq"
+            },
+            {
+              "op": "math/and"
+            },
+            {
+              "op": "variable/set"
+            }
+          ],
+          "variables": [
+            {
+              "type": 3,
+              "name": "HasPassed_animation completes",
+              "value": [
+                false
+              ]
+            },
+            {
+              "type": 3,
+              "name": "HasPassed_visible still true at 0.5s",
+              "value": [
+                false
+              ]
+            },
+            {
+              "type": 3,
+              "name": "HasPassed_visible false at 1.2s",
+              "value": [
+                false
+              ]
+            }
+          ],
+          "events": [
+            {
+              "id": "test/onStart",
+              "name": "test/onStart",
+              "values": {
+                "expectedDuration": {
+                  "type": 2,
+                  "value": [
+                    2.5
+                  ]
+                }
+              }
+            }
+          ],
+          "nodes": [
+            {
+              "declaration": 0,
+              "flows": {
+                "out": {
+                  "node": 2,
+                  "socket": "in"
+                }
+              }
+            },
+            {
+              "declaration": 1,
+              "configuration": {
+                "pointer": {
+                  "value": [
+                    "/animations/[a]"
+                  ]
+                },
+                "type": {
+                  "value": [
+                    1
+                  ]
+                }
+              },
+              "values": {
+                "a": {
+                  "type": 0,
+                  "value": [
+                    0
+                  ]
+                }
+              }
+            },
+            {
+              "declaration": 2,
+              "values": {
+                "animation": {
+                  "node": 1,
+                  "socket": "value"
+                },
+                "startTime": {
+                  "type": 2,
+                  "value": [
+                    0
+                  ]
+                },
+                "endTime": {
+                  "type": 2,
+                  "value": [
+                    1.5
+                  ]
+                },
+                "speed": {
+                  "type": 2,
+                  "value": [
+                    1
+                  ]
+                }
+              },
+              "flows": {
+                "out": {
+                  "node": 3,
+                  "socket": "in"
+                },
+                "done": {
+                  "node": 13,
+                  "socket": "in"
+                }
+              }
+            },
+            {
+              "declaration": 3,
+              "values": {
+                "duration": {
+                  "type": 2,
+                  "value": [
+                    0.5
+                  ]
+                }
+              },
+              "flows": {
+                "done": {
+                  "node": 7,
+                  "socket": "in"
+                },
+                "out": {
+                  "node": 8,
+                  "socket": "in"
+                }
+              }
+            },
+            {
+              "declaration": 1,
+              "configuration": {
+                "pointer": {
+                  "value": [
+                    "/nodes/[nodeIndex]/visible"
+                  ]
+                },
+                "type": {
+                  "value": [
+                    3
+                  ]
+                }
+              },
+              "values": {
+                "nodeIndex": {
+                  "type": 0,
+                  "value": [
+                    0
+                  ]
+                }
+              }
+            },
+            {
+              "declaration": 4,
+              "values": {
+                "a": {
+                  "node": 4,
+                  "socket": "value"
+                },
+                "b": {
+                  "type": 3,
+                  "value": [
+                    true
+                  ]
+                }
+              }
+            },
+            {
+              "declaration": 5,
+              "values": {
+                "a": {
+                  "node": 4,
+                  "socket": "isValid"
+                },
+                "b": {
+                  "node": 5,
+                  "socket": "value"
+                }
+              }
+            },
+            {
+              "declaration": 6,
+              "configuration": {
+                "variables": {
+                  "value": [
+                    1
+                  ]
+                }
+              },
+              "values": {
+                "1": {
+                  "node": 6,
+                  "socket": "value"
+                }
+              }
+            },
+            {
+              "declaration": 3,
+              "values": {
+                "duration": {
+                  "type": 2,
+                  "value": [
+                    1.2
+                  ]
+                }
+              },
+              "flows": {
+                "done": {
+                  "node": 12,
+                  "socket": "in"
+                }
+              }
+            },
+            {
+              "declaration": 1,
+              "configuration": {
+                "pointer": {
+                  "value": [
+                    "/nodes/[nodeIndex]/visible"
+                  ]
+                },
+                "type": {
+                  "value": [
+                    3
+                  ]
+                }
+              },
+              "values": {
+                "nodeIndex": {
+                  "type": 0,
+                  "value": [
+                    0
+                  ]
+                }
+              }
+            },
+            {
+              "declaration": 4,
+              "values": {
+                "a": {
+                  "node": 9,
+                  "socket": "value"
+                },
+                "b": {
+                  "type": 3,
+                  "value": [
+                    false
+                  ]
+                }
+              }
+            },
+            {
+              "declaration": 5,
+              "values": {
+                "a": {
+                  "node": 9,
+                  "socket": "isValid"
+                },
+                "b": {
+                  "node": 10,
+                  "socket": "value"
+                }
+              }
+            },
+            {
+              "declaration": 6,
+              "configuration": {
+                "variables": {
+                  "value": [
+                    2
+                  ]
+                }
+              },
+              "values": {
+                "2": {
+                  "node": 11,
+                  "socket": "value"
+                }
+              }
+            },
+            {
+              "declaration": 6,
+              "configuration": {
+                "variables": {
+                  "value": [
+                    0
+                  ]
+                }
+              },
+              "values": {
+                "0": {
+                  "type": 3,
+                  "value": [
+                    true
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "graph": 0
+    }
+  }
+}

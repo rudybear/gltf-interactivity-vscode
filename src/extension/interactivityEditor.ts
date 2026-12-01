@@ -14,6 +14,8 @@
 import * as vscode from "vscode";
 import { mapGraph, type InteractivityGraph, type MappedGraph } from "../common/mapGraph.js";
 import type { ExtensionToWebviewMessage, WebviewToExtensionMessage } from "../common/protocol.js";
+import type { AssetDiagnostic, AssetInfo } from "../common/protocol.js";
+import { publishProblems } from "./problems.js";
 import { parseInteractivityAsset } from "./gltfInteractivity.js";
 import { extractScriptBeside } from "./extractScript.js";
 
@@ -45,11 +47,13 @@ class InteractivityDocument implements vscode.CustomDocument {
     public readonly uri: vscode.Uri,
     public readonly graphs: InteractivityGraph[],
     public readonly selectedGraphIndex: number,
-    public readonly parseError: string | undefined
+    public readonly parseError: string | undefined,
+    public readonly info: AssetInfo,
+    public readonly diagnostics: AssetDiagnostic[]
   ) {}
 
   dispose(): void {
-    // No resources held beyond the parsed JSON (GC'd with the document).
+    publishProblems(this.uri, []);
   }
 }
 
@@ -70,7 +74,8 @@ export class InteractivityEditorProvider implements vscode.CustomReadonlyEditorP
   ): Promise<InteractivityDocument> {
     const bytes = await vscode.workspace.fs.readFile(uri);
     const parsed = parseInteractivityAsset(bytes);
-    return new InteractivityDocument(uri, parsed.graphs, parsed.selectedGraphIndex, parsed.parseError);
+    publishProblems(uri, parsed.diagnostics);
+    return new InteractivityDocument(uri, parsed.graphs, parsed.selectedGraphIndex, parsed.parseError, parsed.info, parsed.diagnostics);
   }
 
   async resolveCustomEditor(
@@ -96,6 +101,8 @@ export class InteractivityEditorProvider implements vscode.CustomReadonlyEditorP
           graphCount: document.graphs.length,
           selectedGraphIndex: graphIndex,
           graph: null,
+          info: document.info,
+          diagnostics: document.diagnostics,
           error: document.parseError ?? `No KHR_interactivity graph at index ${graphIndex}.`
         };
       }
@@ -109,6 +116,8 @@ export class InteractivityEditorProvider implements vscode.CustomReadonlyEditorP
           graphCount: document.graphs.length,
           selectedGraphIndex: graphIndex,
           graph: null,
+          info: document.info,
+          diagnostics: document.diagnostics,
           error: `mapGraph failed: ${err instanceof Error ? err.message : String(err)}`
         };
       }
@@ -117,7 +126,9 @@ export class InteractivityEditorProvider implements vscode.CustomReadonlyEditorP
         fileName: uriBaseName(document.uri),
         graphCount: document.graphs.length,
         selectedGraphIndex: graphIndex,
-        graph
+        graph,
+        info: document.info,
+        diagnostics: document.diagnostics
       };
     };
 

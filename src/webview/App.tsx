@@ -4,7 +4,7 @@
 // GraphView and NodeDetails can share it (plan, Workstream B / B3 #4, B4 #6).
 
 import { useCallback, useEffect, useState } from "react";
-import type { ExtensionToWebviewMessage, WebviewToExtensionMessage } from "../common/protocol.js";
+import type { AssetDiagnostic, AssetInfo, ExtensionToWebviewMessage, WebviewToExtensionMessage } from "../common/protocol.js";
 import type { MappedGraph } from "../common/mapGraph.js";
 import { GraphView } from "./graph/GraphView.js";
 import { NODE_LIST_FALLBACK_THRESHOLD, NodeListFallback } from "./graph/NodeListFallback.js";
@@ -20,6 +20,8 @@ type State = {
   graphCount: number;
   selectedGraphIndex: number;
   graph: MappedGraph | null;
+  info?: AssetInfo;
+  diagnostics?: AssetDiagnostic[];
   error?: string;
 };
 
@@ -40,6 +42,8 @@ export function App({ postMessage, workerUrl }: AppProps) {
             graphCount: message.graphCount,
             selectedGraphIndex: message.selectedGraphIndex,
             graph: message.graph,
+            info: message.info,
+            diagnostics: message.diagnostics,
             error: message.error
           });
           setSelectedNodeIndex(null);
@@ -121,6 +125,24 @@ export function App({ postMessage, workerUrl }: AppProps) {
           Extract Script (beside)
         </button>
       </header>
+      {state.info?.is21 ? (
+        <div className="gi-banner gi-info-21" data-testid="gltf21-info">
+          {describeInfo(state.info)}
+        </div>
+      ) : null}
+      {state.diagnostics && state.diagnostics.length > 0 ? (
+        <details className="gi-banner gi-diagnostics" data-testid="asset-diagnostics" open={state.diagnostics.some((d) => d.severity === "error")}>
+          <summary>{summarizeDiagnostics(state.diagnostics)}</summary>
+          <ul>
+            {state.diagnostics.map((d, i) => (
+              <li key={i} className={`gi-diag-${d.severity}`}>
+                <code>{d.code}</code> {d.message}
+                {d.nodeIndex !== undefined ? ` (graph ${d.graphIndex ?? 0}, node ${d.nodeIndex})` : d.path ? ` (${d.path})` : ""}
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
       {state.error ? <div className="gi-banner gi-banner-error">{state.error}</div> : null}
       <main className="gi-main">
         {state.graph ? (
@@ -151,4 +173,17 @@ export function App({ postMessage, workerUrl }: AppProps) {
       </main>
     </div>
   );
+}
+
+function describeInfo(info: AssetInfo): string {
+  const parts = [`glTF 2.1 asset`, `version ${info.assetVersion ?? "?"}`];
+  if (info.minVersion) parts.push(`minVersion ${info.minVersion}`);
+  parts.push(info.glbVersion ? `GLB container v${info.glbVersion}` : "JSON (.gltf)");
+  return parts.join(" \u00b7 ");
+}
+
+function summarizeDiagnostics(diagnostics: AssetDiagnostic[]): string {
+  const errors = diagnostics.filter((d) => d.severity === "error").length;
+  const warnings = diagnostics.length - errors;
+  return `${errors} error(s), ${warnings} warning(s)`;
 }

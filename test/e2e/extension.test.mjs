@@ -105,4 +105,26 @@ export async function run() {
   console.log(
     `test:e2e: webview rendered graph (nodeCount=${renderState.nodeCount}, layout=${renderState.layout}).`
   );
+
+  // glTF 2.1: a GLBv3 container with a KHR_interactivity graph must open,
+  // paint, and (for the gated asset) publish GV170 to the Problems panel.
+  const v3Path = path.resolve(here, "..", "..", "fixtures", "gltf-2.1", "animation_visible.v3.glb");
+  const v3Uri = vscode.Uri.file(v3Path);
+  await vscode.commands.executeCommand("gltfInteractivity.showGraph", v3Uri);
+  const v3Deadline = Date.now() + 15000;
+  let v3State;
+  while (Date.now() < v3Deadline) {
+    v3State = await vscode.commands.executeCommand("gltfInteractivity._getRenderState");
+    if (v3State && v3State.uri === v3Uri.toString()) break;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  assert.ok(v3State && v3State.uri === v3Uri.toString() && v3State.nodeCount > 0, "GLBv3 asset did not render");
+  console.log(`test:e2e: GLBv3 asset rendered (nodeCount=${v3State.nodeCount}).`);
+
+  const gatedUri = vscode.Uri.file(path.resolve(here, "..", "..", "fixtures", "gltf-2.1", "animation_visible_gated.glb"));
+  await vscode.commands.executeCommand("gltfInteractivity.showGraph", gatedUri);
+  await new Promise((resolve) => setTimeout(resolve, 1500));
+  const problems = vscode.languages.getDiagnostics(gatedUri);
+  assert.ok(problems.some((d) => d.code === "GV170"), `expected GV170 in Problems, got ${problems.map((d) => d.code).join(",")}`);
+  console.log("test:e2e: GV170 surfaced in the Problems panel.");
 }
