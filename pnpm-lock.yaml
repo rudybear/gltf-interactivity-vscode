@@ -427,11 +427,11 @@ packages:
     version: 0.0.1
 
   '@gltfi/ir@file:vendor/gltfi-ir-0.0.1.tgz':
-    resolution: {integrity: sha512-/1hYFsEVwTkd7S68cosdQrei+El38VqrQLzRi4ATKkD4MO9/oX2Y3KBO6FsG10F5F3uLmvxU2qGw/Im04UBC8w==, tarball: file:vendor/gltfi-ir-0.0.1.tgz}
+    resolution: {integrity: sha512-W1GVsa4khttYr8azRnJbN8W+B8TDsZ9dBaKrVjL2MLq4cA68koisin0omRWLDfUm182xaHbudxI51i631yfKbw==, tarball: file:vendor/gltfi-ir-0.0.1.tgz}
     version: 0.0.1
 
   '@gltfi/kernel@file:vendor/gltfi-kernel-0.0.1.tgz':
-    resolution: {integrity: sha512-FZoBC8YB3EbEAyI2He6hcm7ZhqgfgLLG3OqvU9DKvALE49whSWdjmF4JcCviJqNMwSzWIo3zXczQ8ScMwD0QNA==, tarball: file:vendor/gltfi-kernel-0.0.1.tgz}
+    resolution: {integrity: sha512-85VS1GbAFBEXqEMYDVWHvHig12tSGIyzTuX4fxoWQelYBK036y6tMGzPb8StXFYKN4uFglltpEaaoAL5k8EdUQ==, tarball: file:vendor/gltfi-kernel-0.0.1.tgz}
     version: 0.0.1
 
   '@jridgewell/sourcemap-codec@1.5.5':
